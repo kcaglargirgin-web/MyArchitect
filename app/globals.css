@@ -1,0 +1,213 @@
+/* MyArchitect — blueprint-style theme */
+:root {
+  --bg-primary: #0d1117;
+  --bg-secondary: #161b22;
+  --bg-tertiary: #21262d;
+  --accent: #3fb950;
+  --accent-muted: #238636;
+  --accent-dim: #26a641;
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #6e7681;
+  --grid-line: rgba(63, 185, 80, 0.12);
+  --border: #30363d;
+  --focus-ring: #3fb950;
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Consolas', monospace;
+  --space-unit: 0.25rem;
+  --radius: 4px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans, 'IBM Plex Sans'), system-ui, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Blueprint grid background */
+.blueprint-bg {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+h1, h2, h3, h4 {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+ul {
+  padding-left: 1.25rem;
+}
+
+/* Skip link for accessibility */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 0;
+  padding: 0.75rem 1rem;
+  background: var(--accent);
+  color: var(--bg-primary);
+  font-weight: 600;
+  z-index: 100;
+  transition: top 0.2s;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+/* Utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Content hierarchy: section title → subheading → body */
+.content-section {
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.content-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.section-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  margin: 0 0 0.5rem;
+  display: block;
+}
+.section-subtitle {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 0.25rem;
+}
+.section-body {
+  font-size: 0.9375rem;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.6;
+}
+.section-body ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+.section-body li {
+  margin-bottom: 0.25rem;
+}
+.section-body li:last-child {
+  margin-bottom: 0;
+}
+.section-body dd {
+  margin-left: 1rem;
+  margin-bottom: 0.5rem;
+}
+.section-body dd:last-of-type {
+  margin-bottom: 0;
+}
+.section-body dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent-muted);
+  margin-top: 0.5rem;
+}
+.section-body dt:first-child {
+  margin-top: 0;
+}
+.section-meta {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  margin-bottom: 0.35rem;
+}
+.subtopic-page-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 0.5rem;
+}
+
+.blackbox-lens-btn {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.blackbox-lens-btn:hover {
+  border-color: var(--accent);
+  background: rgba(63, 185, 80, 0.08);
+}
+
+/* Topic card hover */
+.topic-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  text-decoration: none;
+}
+
+.topic-card:hover h3,
+.topic-card:hover p {
+  color: inherit;
+}
+
+/* Topic page: stack nav on small screens */
+@media (max-width: 768px) {
+  .topic-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .topic-layout aside {
+    position: static;
+  }
+}
