@@ -5,6 +5,7 @@
 
 import type { MainTopic, SubtopicContent, TechStackExampleItem } from './types';
 import { enrichTopicsContent } from './enrichSubtopics';
+import { getSubtopicTechStack } from './subtopicTechStacks';
 
 const defaultBlackbox = {
   ingress: 'Data/requests enter via defined channels (APIs, queues, streams).',
@@ -42,6 +43,94 @@ const defaultTechStackExamples: TechStackExampleItem[] = [
   { name: 'AWS / Azure / GCP', category: 'Cloud', deploymentModels: ['cloud', 'multicloud', 'hybrid'], isOpenSource: false },
 ];
 
+/** Topic-appropriate tech stack examples. Used for subtopics that do not define their own techStackExamples. */
+const TOPIC_TECH_STACKS: Record<string, TechStackExampleItem[]> = {
+  ingestion: [
+    { name: 'Apache Kafka', category: 'Streaming', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Amazon MSK / Confluent Cloud', category: 'Managed streaming', deploymentModels: ['cloud'], isOpenSource: false },
+    { name: 'Airbyte / Fivetran', category: 'Batch/CDC', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Debezium', category: 'CDC', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'AWS Glue / Azure Data Factory', category: 'Batch', deploymentModels: ['cloud'], isOpenSource: false },
+  ],
+  integration: [
+    { name: 'Kong / Envoy', category: 'API Gateway', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'AWS API Gateway / Azure API Management', category: 'Managed API', deploymentModels: ['cloud'], isOpenSource: false },
+    { name: 'Apache Kafka', category: 'Event/messaging', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'OpenAPI / AsyncAPI', category: 'Contract', deploymentModels: ['on-prem', 'cloud', 'multicloud', 'hybrid'], isOpenSource: true },
+    { name: 'RabbitMQ / Redis', category: 'Message queue', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+  ],
+  'data-processing': [
+    { name: 'dbt', category: 'SQL transform', deploymentModels: ['on-prem', 'cloud', 'multicloud', 'hybrid'], isOpenSource: true },
+    { name: 'Apache Spark / Databricks', category: 'Transform engine', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Apache Flink', category: 'Stream transform', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Great Expectations / Soda', category: 'Validation', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Feast / Tecton', category: 'Feature store', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+  ],
+  storage: [
+    { name: 'Snowflake / BigQuery / Redshift', category: 'Data warehouse', deploymentModels: ['cloud'], isOpenSource: false },
+    { name: 'Apache Iceberg / Delta Lake', category: 'Lakehouse', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'PostgreSQL / MySQL', category: 'OLTP', deploymentModels: ['on-prem', 'cloud', 'multicloud', 'hybrid'], isOpenSource: true },
+    { name: 'Redis / Memcached', category: 'Cache', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'S3 / Azure Blob / GCS', category: 'Object storage', deploymentModels: ['cloud', 'multicloud', 'hybrid'], isOpenSource: false },
+  ],
+  'memory-retrieval': [
+    { name: 'Pinecone / Weaviate / Milvus', category: 'Vector DB', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Redis', category: 'Cache/session', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Elasticsearch / OpenSearch', category: 'Search', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'LangChain / LlamaIndex', category: 'RAG framework', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+  ],
+  compute: [
+    { name: 'Kubernetes', category: 'Containers', deploymentModels: ['on-prem', 'cloud', 'multicloud', 'hybrid'], isOpenSource: true },
+    { name: 'AWS Lambda / Azure Functions', category: 'Serverless', deploymentModels: ['cloud'], isOpenSource: false },
+    { name: 'Apache Spark / Flink', category: 'Batch/stream', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Docker', category: 'Runtime', deploymentModels: ['on-prem', 'cloud', 'multicloud', 'hybrid'], isOpenSource: true },
+  ],
+  serving: [
+    { name: 'TorchServe / Triton', category: 'Model serving', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'SageMaker / Vertex AI', category: 'Managed ML', deploymentModels: ['cloud'], isOpenSource: false },
+    { name: 'Feast / Tecton', category: 'Feature serving', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'KServe / Seldon', category: 'K8s inference', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+  ],
+  'ai-reasoning': [
+    { name: 'OpenAI / Anthropic / Mistral', category: 'LLM API', deploymentModels: ['cloud'], isOpenSource: false },
+    { name: 'Llama / Mistral (self-hosted)', category: 'Open-weight LLM', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'LangChain / LlamaIndex', category: 'Agent framework', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Hugging Face', category: 'Model hub', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Guardrails AI / NeMo', category: 'Guardrails', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+  ],
+  orchestration: [
+    { name: 'Apache Airflow', category: 'Workflow', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Kubernetes', category: 'Container orchestration', deploymentModels: ['on-prem', 'cloud', 'multicloud', 'hybrid'], isOpenSource: true },
+    { name: 'Argo CD / Flux', category: 'GitOps', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Terraform / Pulumi', category: 'IaC', deploymentModels: ['on-prem', 'cloud', 'multicloud', 'hybrid'], isOpenSource: true },
+    { name: 'Harbor / ECR / GCR', category: 'Registry', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+  ],
+  governance: [
+    { name: 'Collibra / Alation', category: 'Catalog', deploymentModels: ['on-prem', 'cloud'], isOpenSource: false },
+    { name: 'Apache Atlas', category: 'Lineage/metadata', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Confluent Schema Registry', category: 'Schema', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: false },
+    { name: 'dbt', category: 'Lineage/transform', deploymentModels: ['on-prem', 'cloud', 'multicloud', 'hybrid'], isOpenSource: true },
+  ],
+  security: [
+    { name: 'Keycloak / Auth0', category: 'IAM/SSO', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Hashicorp Vault / AWS Secrets Manager', category: 'Secrets', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'OPA', category: 'Policy', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Trivy / Snyk', category: 'Scanning', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+  ],
+  observability: [
+    { name: 'Prometheus / Grafana', category: 'Metrics', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'OpenTelemetry', category: 'Telemetry', deploymentModels: ['on-prem', 'cloud', 'multicloud', 'hybrid'], isOpenSource: true },
+    { name: 'Jaeger / Tempo', category: 'Tracing', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'PagerDuty / Opsgenie', category: 'Incident', deploymentModels: ['cloud'], isOpenSource: false },
+  ],
+  network: [
+    { name: 'NGINX / HAProxy', category: 'Load balancer', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Consul / CoreDNS', category: 'Service discovery', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'Istio / Linkerd', category: 'Service mesh', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+    { name: 'AWS VPC / Azure VNet', category: 'Network', deploymentModels: ['cloud'], isOpenSource: false },
+  ],
+};
+
 function subtopic(
   id: string,
   title: string,
@@ -65,7 +154,7 @@ function subtopic(
     nfrImpact: defaultNfr,
     antiPatterns: ['God service', 'Implicit contracts', 'No versioning.'],
     guardrails: ['Contract tests', 'Schema registry', 'Observability.'],
-    techStackExamples: defaultTechStackExamples,
+    // Do NOT set techStackExamples here: rawTopicsWithTechStack fills it per-subtopic (getSubtopicTechStack) so each subheading has a unique toolset.
     ...overrides,
   };
 }
@@ -274,6 +363,12 @@ const rawTopics: MainTopic[] = [
         tools: [
           { name: 'AWS Data Pipeline / Azure Data Factory', category: 'Orchestration', why: 'Schedule and run file-based load jobs.' },
           { name: 'Airbyte / Fivetran', category: 'Connector', why: 'File and bulk source connectors with normalization.' },
+        ],
+        techStackExamples: [
+          { name: 'AWS Data Pipeline / Azure Data Factory', category: 'Batch load', deploymentModels: ['cloud'], isOpenSource: false },
+          { name: 'Airbyte / Fivetran', category: 'File/connector', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+          { name: 'Apache NiFi', category: 'File ingest', deploymentModels: ['on-prem', 'cloud', 'hybrid'], isOpenSource: true },
+          { name: 'S3 / Azure Blob / GCS', category: 'Landing zone', deploymentModels: ['cloud', 'hybrid'], isOpenSource: false },
         ],
         risksIfMissing: ['No standard path for file feeds so ad-hoc scripts and inconsistent quality.', 'Files pile up or overwrite without idempotency.'],
         tradeoffs: { win: ['Simple and universal for file sources', 'Predictable batch semantics'], lose: ['Latency of batch', 'File format and schema coupling'] },
@@ -4621,8 +4716,17 @@ const rawTopics: MainTopic[] = [
   },
 ];
 
+// Apply subtopic-specific (or topic-level) tech stack examples so each subheading has a unique toolset.
+const rawTopicsWithTechStack: MainTopic[] = rawTopics.map((topic) => ({
+  ...topic,
+  subtopics: topic.subtopics.map((st) => ({
+    ...st,
+    techStackExamples: st.techStackExamples ?? getSubtopicTechStack(topic.id, st.id) ?? TOPIC_TECH_STACKS[topic.id] ?? defaultTechStackExamples,
+  })),
+}));
+
 // Ingestion, Integration, Data Processing, Storage, Memory & Retrieval, Compute, Serving, AI & Reasoning, Orchestration, Governance, Security, Observability, and Network are fully refined; enrichTopicsContent skips them (see REFINED_TOPIC_IDS in enrichSubtopics.ts) so nothing overwrites their content.
-export const topics: MainTopic[] = enrichTopicsContent(rawTopics);
+export const topics: MainTopic[] = enrichTopicsContent(rawTopicsWithTechStack);
 
 export function getTopicBySlug(slug: string): MainTopic | undefined {
   return topics.find((t) => t.slug === slug);
